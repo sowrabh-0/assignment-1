@@ -71,6 +71,14 @@ class FakeTable:
     def put_item(self, **kwargs):
         self.items.append(kwargs["Item"])
 
+    def query(self, **kwargs):
+        session_id = kwargs["ExpressionAttributeValues"][":session_id"]
+        items = [
+            item for item in self.items if item["session_id"] == session_id
+        ]
+        items.sort(key=lambda item: item["created_at"], reverse=True)
+        return {"Items": items[: kwargs["Limit"]]}
+
 
 def test_valid_request_returns_answer_and_stores_history(monkeypatch):
     knowledge_base = FakeKnowledgeBaseRuntime()
@@ -107,6 +115,69 @@ def test_valid_request_returns_answer_and_stores_history(monkeypatch):
     assert "Knowledge sources ground an agent's answers." in prompt
     assert table.items[0]["session_id"] == "session-123"
     assert table.items[0]["expires_at"] > 0
+
+
+def test_history_returns_session_exchanges_in_chronological_order(monkeypatch):
+    table = FakeTable()
+    table.items = [
+        {
+            "session_id": "session-123",
+            "created_at": "2026-07-29T10:01:00+00:00#second",
+            "user_message": "Second question",
+            "assistant_message": "Second answer",
+            "citations": [],
+            "expires_at": 4102444800,
+        },
+        {
+            "session_id": "session-123",
+            "created_at": "2026-07-29T10:00:00+00:00#first",
+            "user_message": "First question",
+            "assistant_message": "First answer",
+            "citations": [{"title": "Source", "url": "https://example.com"}],
+            "expires_at": 4102444800,
+        },
+        {
+            "session_id": "another-session",
+            "created_at": "2026-07-29T09:00:00+00:00#other",
+            "user_message": "Other question",
+            "assistant_message": "Other answer",
+            "citations": [],
+            "expires_at": 4102444800,
+        },
+    ]
+    monkeypatch.setattr(handler, "HISTORY_TABLE", table)
+
+    result = handler.lambda_handler(
+        {
+            "requestContext": {"http": {"method": "GET"}},
+            "queryStringParameters": {"sessionId": "session-123"},
+        },
+        FakeContext(),
+    )
+
+    assert result["statusCode"] == 200
+    body = json.loads(result["body"])
+    assert [item["userMessage"] for item in body["exchanges"]] == [
+        "First question",
+        "Second question",
+    ]
+    assert body["exchanges"][0]["createdAt"] == "2026-07-29T10:00:00+00:00"
+
+
+def test_history_rejects_invalid_session(monkeypatch):
+    table = FakeTable()
+    monkeypatch.setattr(handler, "HISTORY_TABLE", table)
+
+    result = handler.lambda_handler(
+        {
+            "requestContext": {"http": {"method": "GET"}},
+            "queryStringParameters": {"sessionId": "contains spaces"},
+        },
+        FakeContext(),
+    )
+
+    assert result["statusCode"] == 400
+    assert table.items == []
 
 
 def test_only_directly_used_sources_are_returned(monkeypatch):

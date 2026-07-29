@@ -49,6 +49,17 @@ def _request_body(event: dict[str, Any]) -> dict[str, Any]:
     return parsed
 
 
+def _request_method(event: dict[str, Any]) -> str:
+    request_context = event.get("requestContext") or {}
+    http_context = request_context.get("http") or {}
+    return str(http_context.get("method") or "POST").upper()
+
+
+def _session_id_from_query(event: dict[str, Any]) -> str:
+    parameters = event.get("queryStringParameters") or {}
+    return str(parameters.get("sessionId") or "").strip()
+
+
 def _citation_url(reference: dict[str, Any]) -> str:
     metadata = reference.get("metadata") or {}
     source_url = metadata.get("source_url")
@@ -174,8 +185,61 @@ def _store_exchange(
     )
 
 
+def _load_history(session_id: str) -> list[dict[str, Any]]:
+    result = HISTORY_TABLE.query(
+        KeyConditionExpression="session_id = :session_id",
+        ExpressionAttributeValues={":session_id": session_id},
+        ScanIndexForward=False,
+        Limit=50,
+    )
+    now = int(time.time())
+    items = [
+        item
+        for item in result.get("Items", [])
+        if int(item.get("expires_at", now + 1)) > now
+    ]
+    items.reverse()
+    return [
+        {
+            "createdAt": str(item.get("created_at", "")).split("#", 1)[0],
+            "userMessage": str(item.get("user_message", "")),
+            "assistantMessage": str(item.get("assistant_message", "")),
+            "citations": item.get("citations") or [],
+        }
+        for item in items
+    ]
+
+
 def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     request_id = getattr(context, "aws_request_id", "unknown")
+
+    if _request_method(event) == "GET":
+        session_id = _session_id_from_query(event)
+        if not SESSION_ID_PATTERN.fullmatch(session_id):
+            return _response(400, {"error": "sessionId is invalid."})
+        try:
+            return _response(
+                200,
+                {
+                    "sessionId": session_id,
+                    "exchanges": _load_history(session_id),
+                },
+            )
+        except ClientError:
+            LOGGER.exception(
+                "History request failed", extra={"request_id": request_id}
+            )
+        except Exception:
+            LOGGER.exception(
+                "History processing failed", extra={"request_id": request_id}
+            )
+        return _response(
+            500,
+            {
+                "error": "The history could not be loaded.",
+                "requestId": request_id,
+            },
+        )
 
     try:
         body = _request_body(event)

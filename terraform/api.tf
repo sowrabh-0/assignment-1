@@ -4,7 +4,7 @@ resource "aws_apigatewayv2_api" "chat" {
 
   cors_configuration {
     allow_headers = ["content-type"]
-    allow_methods = ["POST"]
+    allow_methods = ["GET", "POST"]
     allow_origins = ["https://${aws_cloudfront_distribution.frontend.domain_name}"]
     max_age       = 300
   }
@@ -25,6 +25,12 @@ resource "aws_apigatewayv2_route" "chat" {
   target    = "integrations/${aws_apigatewayv2_integration.query.id}"
 }
 
+resource "aws_apigatewayv2_route" "history" {
+  api_id    = aws_apigatewayv2_api.chat.id
+  route_key = "GET /history"
+  target    = "integrations/${aws_apigatewayv2_integration.query.id}"
+}
+
 resource "aws_apigatewayv2_stage" "default" {
   api_id      = aws_apigatewayv2_api.chat.id
   name        = "$default"
@@ -37,4 +43,12 @@ resource "aws_lambda_permission" "allow_api_gateway" {
   function_name = aws_lambda_function.query.function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.chat.execution_arn}/*/POST/chat"
+}
+
+resource "aws_lambda_permission" "allow_api_gateway_history" {
+  statement_id  = "AllowApiGatewayHistoryInvocation"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.query.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.chat.execution_arn}/*/GET/history"
 }

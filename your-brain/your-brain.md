@@ -24,7 +24,9 @@ The authoritative project files are:
 - API Gateway HTTP API.
 - Model ID and Knowledge Base ID stored in SSM and supplied at deployment.
 - DynamoDB session history with TTL.
-- Minimal private-S3 frontend served through CloudFront.
+- Minimal, fixed-viewport private-S3 frontend served through CloudFront.
+- Browser-local recent-session navigation and session-scoped history loading;
+  no global session enumeration.
 - Least-privilege Lambda roles without wildcard actions.
 - Required CloudWatch alarms.
 - Monthly AWS Budget with SNS alert.
@@ -94,6 +96,12 @@ credentials, account secrets, or Terraform state in this folder.
   budget.
 - Query and ingestion Lambda handlers implemented.
 - Minimal frontend implemented.
+- The frontend uses a restrained green-and-neutral full-viewport layout with
+  internal message/history scrolling, responsive mobile navigation, prompt
+  suggestions, auto-growing composition, and no document-level scrolling.
+- `GET /history` returns the latest 50 non-expired exchanges for a validated
+  session ID. The browser stores only its own recent session IDs and can create
+  or revisit chats without exposing a cross-user session index.
 - Nine curated Copilot Studio source notes and metadata sidecars added, covering
   overview, instructions, implementation guidance, knowledge sources, topics,
   system topics, tools/actions, agent flows, publishing, and authentication.
@@ -151,6 +159,11 @@ credentials, account secrets, or Terraform state in this folder.
   repository checkout, Python setup, all tests, OIDC credential exchange,
   Terraform initialization and validation, saved-plan creation, and artifact
   upload all passed.
+- The frontend/history update has 19 passing tests, valid JavaScript and
+  Terraform, and a clean local plan of 2 additions, 6 in-place changes, and 0
+  destroys. Desktop rendering was visually inspected; a 390-by-844 emulated
+  viewport reports document and component widths constrained to the viewport
+  with no document-level overflow.
 - The budget SNS email subscription is confirmed, and all four deployed
   CloudWatch alarms report `OK`.
 - The final Terraform refresh plan reports no changes.

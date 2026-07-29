@@ -52,3 +52,19 @@ def test_s3_vectors_preserves_bedrock_generated_metadata():
     assert '"AMAZON_BEDROCK_TEXT"' in terraform
     assert '"AMAZON_BEDROCK_METADATA"' in terraform
     assert "replace_triggered_by = [aws_bedrockagent_knowledge_base.this]" in terraform
+
+
+def test_session_history_is_scoped_and_available_to_frontend():
+    api = ROOT.joinpath("terraform", "api.tf").read_text(encoding="utf-8")
+    lambdas = ROOT.joinpath("terraform", "lambdas.tf").read_text(
+        encoding="utf-8"
+    )
+    frontend = ROOT.joinpath("app", "frontend", "app.js").read_text(
+        encoding="utf-8"
+    )
+
+    assert 'route_key = "GET /history"' in api
+    assert '"dynamodb:Query"' in lambdas
+    assert "/history?sessionId=" in frontend
+    assert "sessionListKey" in frontend
+    assert "crypto.randomUUID()" in frontend
