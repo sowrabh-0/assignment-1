@@ -137,8 +137,9 @@ terraform apply bootstrap.tfplan
 ```
 
 The role trusts only pull requests and the `main` branch of
-`sowrabh-0/assignment-1`. It has AWS `PowerUserAccess`, plus project-role IAM
-management restricted to role names matching `copilot-studio-rag-*`.
+`sowrabh-0/assignment-1`, using GitHub's immutable owner and repository IDs in
+the OIDC subject. It has AWS `PowerUserAccess`, plus project-role IAM management
+restricted to role names matching `copilot-studio-rag-*`.
 
 Pull requests produce a readable plan comment and a private saved-plan artifact.
 Manual apply requires the workflow run ID containing the reviewed artifact and
