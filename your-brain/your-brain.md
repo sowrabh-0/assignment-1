@@ -148,11 +148,12 @@ credentials, account secrets, or Terraform state in this folder.
 - The GitHub OIDC provider and
   `arn:aws:iam::309881387546:role/copilot-studio-rag-github-terraform` role are
   deployed from the separate `bootstrap/` Terraform state. Trust is restricted
-  to pull requests and `main` for `sowrabh-0/assignment-1`, using the immutable
-  GitHub owner ID `310095412` and repository ID `1314782584` present in the
-  account's OIDC subject format. The explicitly approved `PowerUserAccess`
-  policy is attached, while supplemental IAM role management is restricted to
-  `copilot-studio-rag-*`.
+  to pull requests, `main`, and the `dev` deployment environment for
+  `sowrabh-0/assignment-1`, using the immutable GitHub owner ID `310095412` and
+  repository ID `1314782584` present in the account's OIDC subject format. The
+  GitHub `dev` environment is restricted to `main`. The explicitly approved
+  `PowerUserAccess` policy is attached, while supplemental IAM role management
+  is restricted to `copilot-studio-rag-*`.
 - The workflow's pip cache explicitly uses `requirements-dev.txt`, matching the
   repository's dependency-file name.
 - GitHub Actions plan run `30441464742` completed successfully end to end:

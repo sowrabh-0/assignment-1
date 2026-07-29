@@ -37,6 +37,7 @@ data "aws_iam_policy_document" "github_actions_assume_role" {
       values = [
         "repo:sowrabh-0@310095412/assignment-1@1314782584:pull_request",
         "repo:sowrabh-0@310095412/assignment-1@1314782584:ref:refs/heads/main",
+        "repo:sowrabh-0@310095412/assignment-1@1314782584:environment:dev",
       ]
     }
   }
