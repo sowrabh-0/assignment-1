@@ -147,6 +147,10 @@ credentials, account secrets, or Terraform state in this folder.
   `copilot-studio-rag-*`.
 - The workflow's pip cache explicitly uses `requirements-dev.txt`, matching the
   repository's dependency-file name.
+- GitHub Actions plan run `30441464742` completed successfully end to end:
+  repository checkout, Python setup, all tests, OIDC credential exchange,
+  Terraform initialization and validation, saved-plan creation, and artifact
+  upload all passed.
 - The budget SNS email subscription is confirmed, and all four deployed
   CloudWatch alarms report `OK`.
 - The final Terraform refresh plan reports no changes.
