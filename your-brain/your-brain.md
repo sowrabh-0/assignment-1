@@ -28,7 +28,7 @@ The authoritative project files are:
 - Least-privilege Lambda roles without wildcard actions.
 - Required CloudWatch alarms.
 - Monthly AWS Budget with SNS alert.
-- GitHub Actions OIDC using an existing AWS IAM role.
+- GitHub Actions OIDC using a separately bootstrapped AWS IAM role.
 - Manual plan/apply/destroy and automatic pull-request plans.
 - Apply the exact reviewed saved-plan artifact.
 
@@ -74,10 +74,6 @@ citations.
 - Monthly budget: USD 25.
 - Terraform state key: `assignment-1/dev/terraform.tfstate`.
 - Backend Region: `ap-south-1`; encryption and S3 lock files enabled.
-
-## Values still required before deployment
-
-- Existing GitHub OIDC role ARN.
 
 Terraform discovers the AWS account ID from the active credentials. Do not store
 credentials, account secrets, or Terraform state in this folder.
@@ -138,13 +134,15 @@ credentials, account secrets, or Terraform state in this folder.
   answer now returns only the directly selected official citation, unsupported
   answers return no unrelated citations, and ambiguous questions receive the
   closest grounded interpretation.
-- GitHub Actions reads the budget email from the
-  `TF_VAR_BUDGET_ALERT_EMAIL` repository secret. Repository configuration is
-  still pending because the existing GitHub credential can push but GitHub
-  rejected Actions administration with HTTP 403.
-- The GitHub OIDC provider and deployment role are still pending. A proposed
-  persistent `PowerUserAccess` role was not applied because that privilege scope
-  requires explicit approval.
+- GitHub Actions reads the unchanged budget email from the encrypted
+  `TF_VAR_BUDGET_ALERT_EMAIL` repository secret. All required repository
+  variables are configured.
+- The GitHub OIDC provider and
+  `arn:aws:iam::309881387546:role/copilot-studio-rag-github-terraform` role are
+  deployed from the separate `bootstrap/` Terraform state. Trust is restricted
+  to pull requests and `main` for `sowrabh-0/assignment-1`. The explicitly
+  approved `PowerUserAccess` policy is attached, while supplemental IAM role
+  management is restricted to `copilot-studio-rag-*`.
 - The budget SNS email subscription is confirmed, and all four deployed
   CloudWatch alarms report `OK`.
 - The final Terraform refresh plan reports no changes.

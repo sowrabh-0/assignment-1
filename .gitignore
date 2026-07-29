@@ -12,6 +12,8 @@ override.tf.json
 *_override.tf.json
 terraform/backend.hcl
 terraform/*.auto.tfvars
+bootstrap/backend.hcl
+bootstrap/.terraform.lock.hcl
 
 # Lambda packages and Python
 *.zip

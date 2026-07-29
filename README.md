@@ -20,7 +20,7 @@ The assignment goal, approved plan, and current implementation context are in
 ## Prerequisites
 
 - Terraform 1.10 or later
-- AWS CLI credentials for local planning, or the existing GitHub OIDC role in CI
+- AWS CLI credentials for local planning, or the bootstrapped GitHub OIDC role in CI
 - An existing S3 state bucket that permits S3 lock-file objects
 - Bedrock generation and embedding model access in the chosen Region
 - An AWS Region where Bedrock Knowledge Bases and S3 Vectors are both available
@@ -58,8 +58,8 @@ The selected development defaults are:
 - Monthly budget: USD 25
 - Alarms: 5% Lambda error rate, one API 5xx, or one DynamoDB throttle in 5 minutes
 
-The AWS account ID is discovered by Terraform. The alert email, existing shared
-state bucket, and existing GitHub OIDC role ARN remain deployment inputs.
+The AWS account ID is discovered by Terraform. The alert email and existing
+shared state bucket remain deployment inputs.
 
 Initialize the shared backend:
 
@@ -110,7 +110,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\validate_local.ps1
 
 ## GitHub repository configuration
 
-Create these GitHub Actions variables:
+The repository is configured with these GitHub Actions variables:
 
 - `AWS_OIDC_ROLE_ARN`
 - `AWS_REGION`
@@ -119,9 +119,26 @@ Create these GitHub Actions variables:
 - Every non-sensitive `TF_VAR_*` value shown in
   `.github/workflows/infrastructure.yml`
 
-Create `TF_VAR_BUDGET_ALERT_EMAIL` as a GitHub Actions secret. AWS credentials
-must not be stored as repository secrets; the workflow authenticates through
-OIDC.
+`TF_VAR_BUDGET_ALERT_EMAIL` is stored as a GitHub Actions secret. AWS
+credentials are not stored as repository secrets; the workflow authenticates
+through OIDC.
+
+The OIDC provider and deployment role are managed separately in `bootstrap/`.
+This keeps the CI identity outside the application state, so an application
+destroy cannot delete the role executing it. Initialize it with a separate state
+key:
+
+```bash
+cd bootstrap
+cp backend.hcl.example backend.hcl
+terraform init -backend-config=backend.hcl
+terraform plan -out=bootstrap.tfplan
+terraform apply bootstrap.tfplan
+```
+
+The role trusts only pull requests and the `main` branch of
+`sowrabh-0/assignment-1`. It has AWS `PowerUserAccess`, plus project-role IAM
+management restricted to role names matching `copilot-studio-rag-*`.
 
 Pull requests produce a readable plan comment and a private saved-plan artifact.
 Manual apply requires the workflow run ID containing the reviewed artifact and
