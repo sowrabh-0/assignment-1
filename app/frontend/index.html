@@ -7,46 +7,104 @@
       name="description"
       content="Ask questions grounded in official Microsoft Copilot Studio documentation."
     />
-    <title>Copilot Studio Docs Assistant</title>
+    <title>Copilot Studio Docs</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main class="shell">
-      <header>
-        <p class="eyebrow">Amazon Bedrock RAG</p>
-        <h1>Copilot Studio Docs Assistant</h1>
-        <p class="intro">
-          Ask a question about Microsoft Copilot Studio. Answers are grounded in
-          the curated official documentation and include source links.
-        </p>
-      </header>
-
-      <section
-        id="messages"
-        class="messages"
-        aria-live="polite"
-        aria-label="Conversation"
-      >
-        <article class="message assistant">
-          <p>What would you like to know about Copilot Studio?</p>
-        </article>
-      </section>
-
-      <form id="chat-form" class="composer">
-        <label for="message">Your question</label>
-        <div class="composer-row">
-          <textarea
-            id="message"
-            name="message"
-            rows="2"
-            maxlength="4000"
-            required
-            placeholder="How do I add knowledge to an agent?"
-          ></textarea>
-          <button id="send" type="submit">Send</button>
+    <main class="app-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Chat history">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" role="img">
+              <path d="M7 7.5A4.5 4.5 0 0 1 11.5 3H17v6.5A4.5 4.5 0 0 1 12.5 14H7V7.5Z" />
+              <path d="M17 16.5A4.5 4.5 0 0 1 12.5 21H7v-7h5.5a4.5 4.5 0 0 1 4.5 2.5Z" />
+            </svg>
+          </span>
+          <span>
+            <strong>Studio Docs</strong>
+            <small>Grounded assistant</small>
+          </span>
         </div>
-        <p id="status" class="status" role="status"></p>
-      </form>
+
+        <button id="new-chat" class="new-chat" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          New chat
+        </button>
+
+        <div class="history-heading">
+          <span>Recent</span>
+          <span class="retention">7 days</span>
+        </div>
+        <nav id="history-list" class="history-list" aria-label="Recent chats"></nav>
+
+        <div class="sidebar-note">
+          <span class="status-dot" aria-hidden="true"></span>
+          Official Microsoft Learn sources
+        </div>
+      </aside>
+
+      <button
+        id="sidebar-backdrop"
+        class="sidebar-backdrop"
+        type="button"
+        aria-label="Close chat history"
+      ></button>
+
+      <section class="chat-panel">
+        <header class="chat-header">
+          <button
+            id="menu-toggle"
+            class="icon-button menu-toggle"
+            type="button"
+            aria-label="Open chat history"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <div>
+            <h1 id="conversation-title">New conversation</h1>
+            <p>Copilot Studio documentation</p>
+          </div>
+          <div class="header-badge">
+            <span class="status-dot" aria-hidden="true"></span>
+            Grounded
+          </div>
+        </header>
+
+        <section
+          id="messages"
+          class="messages"
+          aria-live="polite"
+          aria-label="Conversation"
+        ></section>
+
+        <div class="composer-wrap">
+          <form id="chat-form" class="composer">
+            <label class="sr-only" for="message">Ask a question</label>
+            <textarea
+              id="message"
+              name="message"
+              rows="1"
+              maxlength="4000"
+              required
+              placeholder="Ask about Copilot Studio..."
+            ></textarea>
+            <button id="send" class="send-button" type="submit" aria-label="Send message">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 12 14-7-4.5 14-3-5.5L5 12Z" />
+              </svg>
+            </button>
+          </form>
+          <div class="composer-meta">
+            <p id="status" class="status" role="status"></p>
+            <p>Answers may be incomplete. Verify important details in the sources.</p>
+          </div>
+        </div>
+      </section>
     </main>
 
     <script src="config.js"></script>

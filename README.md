@@ -9,8 +9,9 @@ Microsoft Copilot Studio documentation.
 - Amazon Bedrock Knowledge Base backed by Amazon S3 Vectors
 - S3-triggered ingestion Lambda
 - API Gateway HTTP API and query Lambda using scoped `Retrieve` plus `Converse`
-- DynamoDB conversation history with TTL
-- Private frontend bucket served through CloudFront Origin Access Control
+- DynamoDB conversation history with TTL and session-scoped history reads
+- Minimal full-viewport chat frontend with recent sessions, served through
+  CloudFront Origin Access Control from a private bucket
 - CloudWatch alarms and an AWS Budget with SNS notification
 - GitHub Actions deployment with AWS OIDC and saved Terraform plans
 
@@ -87,6 +88,13 @@ To add a source:
 1. Add a supported document file to `documents/`.
 2. Add `<filename>.metadata.json` with its canonical Microsoft Learn URL.
 3. Apply the reviewed Terraform plan.
+
+## Conversation history
+
+The browser keeps a private list of the session IDs it created and can load the
+latest 50 exchanges for the selected session through `GET /history`. The API
+does not expose a global session list. DynamoDB history expires after seven days,
+and starting a new chat creates a fresh unguessable session ID.
 
 ## Local tests
 

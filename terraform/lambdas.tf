@@ -58,9 +58,12 @@ data "aws_iam_policy_document" "query_lambda" {
   }
 
   statement {
-    sid       = "WriteConversationHistory"
-    effect    = "Allow"
-    actions   = ["dynamodb:PutItem"]
+    sid    = "ReadWriteConversationHistory"
+    effect = "Allow"
+    actions = [
+      "dynamodb:PutItem",
+      "dynamodb:Query"
+    ]
     resources = [aws_dynamodb_table.conversation_history.arn]
   }
 
