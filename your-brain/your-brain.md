@@ -171,6 +171,8 @@ credentials, account secrets, or Terraform state in this folder.
   evaluates their file hashes during exact-plan apply. An initial apply exposed
   this contract gap after safely completing some in-place changes; a fresh plan
   is required from the resulting state before completing the deployment.
+- Successful applies invalidate the frontend CloudFront distribution using its
+  Terraform output so browsers do not receive mixed cached asset versions.
 - The budget SNS email subscription is confirmed, and all four deployed
   CloudWatch alarms report `OK`.
 - The final Terraform refresh plan reports no changes.

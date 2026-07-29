@@ -152,7 +152,9 @@ restricted to role names matching `copilot-studio-rag-*`.
 
 Pull requests produce a readable plan comment and a private saved-plan artifact.
 Manual apply requires the workflow run ID containing the reviewed artifact and
-applies that saved file without creating a replacement plan.
+applies that saved file without creating a replacement plan. After a successful
+apply, the workflow invalidates the frontend CloudFront cache so matching HTML,
+CSS, and JavaScript versions become visible together.
 
 ## IAM scope
 

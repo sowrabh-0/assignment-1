@@ -210,6 +210,13 @@ jobs:
         working-directory: terraform
         run: terraform apply -auto-approve tfplan
 
+      - name: Invalidate frontend cache
+        working-directory: terraform
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id="$(terraform output -raw cloudfront_distribution_id)" \
+            --paths="/*"
+
   destroy-plan:
     name: Create destroy plan
     if: github.event_name == 'workflow_dispatch' && inputs.action == 'destroy'

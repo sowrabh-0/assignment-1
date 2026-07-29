@@ -34,6 +34,8 @@ def test_apply_uses_downloaded_saved_plan_without_replanning():
     assert "actions/download-artifact@v4" in apply_job
     assert "terraform apply -auto-approve tfplan" in apply_job
     assert "terraform plan" not in apply_job
+    assert "aws cloudfront create-invalidation" in apply_job
+    assert "cloudfront_distribution_id" in apply_job
 
 
 def test_plan_artifact_contains_binary_and_readable_output():

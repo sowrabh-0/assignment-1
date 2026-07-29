@@ -8,6 +8,11 @@ output "cloudfront_domain_name" {
   value       = aws_cloudfront_distribution.frontend.domain_name
 }
 
+output "cloudfront_distribution_id" {
+  description = "CloudFront distribution ID used for frontend cache invalidation."
+  value       = aws_cloudfront_distribution.frontend.id
+}
+
 output "knowledge_bucket_name" {
   description = "Private S3 bucket containing the Knowledge Base documents."
   value       = aws_s3_bucket.knowledge.id

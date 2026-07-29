@@ -42,6 +42,7 @@ def test_required_outputs_are_declared():
     outputs = ROOT.joinpath("terraform", "outputs.tf").read_text(encoding="utf-8")
     assert 'output "api_gateway_invoke_url"' in outputs
     assert 'output "cloudfront_domain_name"' in outputs
+    assert 'output "cloudfront_distribution_id"' in outputs
 
 
 def test_s3_vectors_preserves_bedrock_generated_metadata():
