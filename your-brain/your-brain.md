@@ -164,6 +164,8 @@ credentials, account secrets, or Terraform state in this folder.
   destroys. Desktop rendering was visually inspected; a 390-by-844 emulated
   viewport reports document and component widths constrained to the viewport
   with no document-level overflow.
+- Lambda packaging normalizes source line endings before ZIP creation so Windows
+  and Linux plans do not report updates for unchanged Lambda code.
 - The budget SNS email subscription is confirmed, and all four deployed
   CloudWatch alarms report `OK`.
 - The final Terraform refresh plan reports no changes.
