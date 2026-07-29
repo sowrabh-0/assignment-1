@@ -143,6 +143,8 @@ credentials, account secrets, or Terraform state in this folder.
   to pull requests and `main` for `sowrabh-0/assignment-1`. The explicitly
   approved `PowerUserAccess` policy is attached, while supplemental IAM role
   management is restricted to `copilot-studio-rag-*`.
+- The workflow's pip cache explicitly uses `requirements-dev.txt`, matching the
+  repository's dependency-file name.
 - The budget SNS email subscription is confirmed, and all four deployed
   CloudWatch alarms report `OK`.
 - The final Terraform refresh plan reports no changes.
