@@ -109,6 +109,8 @@ jobs:
           path: |
             terraform/tfplan
             terraform/plan.txt
+            terraform/build/query-lambda.zip
+            terraform/build/ingestion-lambda.zip
           if-no-files-found: error
           retention-days: 5
 

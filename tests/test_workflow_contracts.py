@@ -40,4 +40,6 @@ def test_plan_artifact_contains_binary_and_readable_output():
     workflow_text = WORKFLOW_PATH.read_text(encoding="utf-8")
     assert "terraform/tfplan" in workflow_text
     assert "terraform/plan.txt" in workflow_text
+    assert "terraform/build/query-lambda.zip" in workflow_text
+    assert "terraform/build/ingestion-lambda.zip" in workflow_text
     assert "Publish plan in pull request" in workflow_text
