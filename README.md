@@ -116,8 +116,12 @@ Create these GitHub Actions variables:
 - `AWS_REGION`
 - `TF_STATE_BUCKET`
 - `TF_STATE_KEY`
-- Every required `TF_VAR_*` value shown in
+- Every non-sensitive `TF_VAR_*` value shown in
   `.github/workflows/infrastructure.yml`
+
+Create `TF_VAR_BUDGET_ALERT_EMAIL` as a GitHub Actions secret. AWS credentials
+must not be stored as repository secrets; the workflow authenticates through
+OIDC.
 
 Pull requests produce a readable plan comment and a private saved-plan artifact.
 Manual apply requires the workflow run ID containing the reviewed artifact and

@@ -98,9 +98,9 @@ credentials, account secrets, or Terraform state in this folder.
   budget.
 - Query and ingestion Lambda handlers implemented.
 - Minimal frontend implemented.
-- Six curated Copilot Studio source notes and metadata sidecars added, covering
+- Nine curated Copilot Studio source notes and metadata sidecars added, covering
   overview, instructions, implementation guidance, knowledge sources, topics,
-  publishing, and authentication.
+  system topics, tools/actions, agent flows, publishing, and authentication.
 - GitHub Actions plan/apply/destroy workflow implemented with OIDC and exact saved
   plan application.
 - Lambda and repository-contract tests cover request validation, grounded
@@ -108,7 +108,7 @@ credentials, account secrets, or Terraform state in this folder.
   document metadata, IAM wildcard constraints, and required outputs.
 - Workflow-contract tests verify automatic pull-request plans, all three manual
   actions, readable plan retention, and exact saved-plan application.
-- Fourteen local tests pass.
+- Sixteen local tests pass.
 - `terraform/dev.auto.tfvars` is present locally with no replacement
   placeholders, and the local AWS CLI session was successfully authenticated.
 - The dedicated Terraform-state bucket is
@@ -125,7 +125,7 @@ credentials, account secrets, or Terraform state in this folder.
   chunk content and metadata.
 - The data source is replaced with its Knowledge Base to avoid retaining an
   invalid data-source ID when the Knowledge Base changes.
-- The Knowledge Base ingestion completed with all six documents indexed and
+- The Knowledge Base ingestion completed with all nine documents indexed and
   zero failures.
 - Generation uses the active APAC Nova Lite inference profile. The query role is
   scoped to the exact profile ARN and its six APAC destination foundation-model
@@ -134,6 +134,17 @@ credentials, account secrets, or Terraform state in this folder.
   returned grounded answers with official Microsoft Learn citations, DynamoDB
   stored both exchanges with TTL timestamps, and TTL is enabled on
   `expires_at`.
+- Answer-quality verification passed for the three reported questions. Each
+  answer now returns only the directly selected official citation, unsupported
+  answers return no unrelated citations, and ambiguous questions receive the
+  closest grounded interpretation.
+- GitHub Actions reads the budget email from the
+  `TF_VAR_BUDGET_ALERT_EMAIL` repository secret. Repository configuration is
+  still pending because the existing GitHub credential can push but GitHub
+  rejected Actions administration with HTTP 403.
+- The GitHub OIDC provider and deployment role are still pending. A proposed
+  persistent `PowerUserAccess` role was not applied because that privilege scope
+  requires explicit approval.
 - The budget SNS email subscription is confirmed, and all four deployed
   CloudWatch alarms report `OK`.
 - The final Terraform refresh plan reports no changes.
