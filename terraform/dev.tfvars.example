@@ -1,0 +1,12 @@
+aws_region                         = "ap-south-1"
+project_name                       = "copilot-studio-rag"
+environment                        = "dev"
+generation_model_id                = "apac.amazon.nova-lite-v1:0"
+embedding_model_arn                = "arn:aws:bedrock:ap-south-1::foundation-model/amazon.titan-embed-text-v2:0"
+embedding_dimension                = 1024
+history_ttl_days                   = 7
+budget_limit_usd                   = 25
+budget_alert_email                 = "REPLACE_WITH_ALERT_EMAIL"
+lambda_error_rate_threshold        = 5
+api_5xx_threshold                  = 1
+dynamodb_throttle_threshold        = 1

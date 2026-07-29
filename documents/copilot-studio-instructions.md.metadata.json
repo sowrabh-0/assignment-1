@@ -1,0 +1,25 @@
+{
+  "metadataAttributes": {
+    "source_url": {
+      "value": {
+        "type": "STRING",
+        "stringValue": "https://learn.microsoft.com/en-us/microsoft-copilot-studio/authoring-instructions"
+      },
+      "includeForEmbedding": false
+    },
+    "title": {
+      "value": {
+        "type": "STRING",
+        "stringValue": "Writing agent instructions in Microsoft Copilot Studio"
+      },
+      "includeForEmbedding": true
+    },
+    "product": {
+      "value": {
+        "type": "STRING",
+        "stringValue": "Microsoft Copilot Studio"
+      },
+      "includeForEmbedding": true
+    }
+  }
+}

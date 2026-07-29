@@ -1,0 +1,25 @@
+{
+  "metadataAttributes": {
+    "source_url": {
+      "value": {
+        "type": "STRING",
+        "stringValue": "https://learn.microsoft.com/en-us/microsoft-copilot-studio/fundamentals-what-is-copilot-studio"
+      },
+      "includeForEmbedding": false
+    },
+    "title": {
+      "value": {
+        "type": "STRING",
+        "stringValue": "Microsoft Copilot Studio overview"
+      },
+      "includeForEmbedding": true
+    },
+    "product": {
+      "value": {
+        "type": "STRING",
+        "stringValue": "Microsoft Copilot Studio"
+      },
+      "includeForEmbedding": true
+    }
+  }
+}

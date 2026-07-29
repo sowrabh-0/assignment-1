@@ -1,0 +1,289 @@
+name: Terraform infrastructure
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Terraform action
+        required: true
+        type: choice
+        options:
+          - plan
+          - apply
+          - destroy
+      environment:
+        description: Deployment environment
+        required: true
+        type: string
+      plan_run_id:
+        description: Workflow run containing the reviewed plan artifact (apply only)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+  actions: read
+
+concurrency:
+  group: terraform-${{ inputs.environment || 'pull-request' }}
+  cancel-in-progress: false
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+  TF_VAR_project_name: ${{ vars.TF_VAR_PROJECT_NAME }}
+  TF_VAR_environment: ${{ inputs.environment || vars.TF_VAR_ENVIRONMENT }}
+  TF_VAR_generation_model_id: ${{ vars.TF_VAR_GENERATION_MODEL_ID }}
+  TF_VAR_embedding_model_arn: ${{ vars.TF_VAR_EMBEDDING_MODEL_ARN }}
+  TF_VAR_embedding_dimension: ${{ vars.TF_VAR_EMBEDDING_DIMENSION }}
+  TF_VAR_history_ttl_days: ${{ vars.TF_VAR_HISTORY_TTL_DAYS }}
+  TF_VAR_budget_limit_usd: ${{ vars.TF_VAR_BUDGET_LIMIT_USD }}
+  TF_VAR_budget_alert_email: ${{ secrets.TF_VAR_BUDGET_ALERT_EMAIL }}
+  TF_VAR_lambda_error_rate_threshold: ${{ vars.TF_VAR_LAMBDA_ERROR_RATE_THRESHOLD }}
+  TF_VAR_api_5xx_threshold: ${{ vars.TF_VAR_API_5XX_THRESHOLD }}
+  TF_VAR_dynamodb_throttle_threshold: ${{ vars.TF_VAR_DYNAMODB_THROTTLE_THRESHOLD }}
+
+jobs:
+  plan:
+    name: Plan
+    if: github.event_name == 'pull_request' || inputs.action == 'plan'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Run Lambda tests
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pytest
+          python scripts/package_lambdas.py
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_OIDC_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Check formatting
+        run: terraform fmt -check -recursive
+
+      - name: Initialize
+        working-directory: terraform
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=${{ vars.TF_STATE_KEY }}" \
+            -backend-config="region=${{ vars.AWS_REGION }}" \
+            -backend-config="encrypt=true" \
+            -backend-config="use_lockfile=true"
+
+      - name: Validate
+        working-directory: terraform
+        run: terraform validate
+
+      - name: Create saved plan
+        working-directory: terraform
+        run: |
+          terraform plan -out=tfplan
+          terraform show -no-color tfplan > plan.txt
+
+      - name: Upload saved plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ env.TF_VAR_environment }}
+          path: |
+            terraform/tfplan
+            terraform/plan.txt
+          if-no-files-found: error
+          retention-days: 5
+
+      - name: Publish plan in pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const marker = "<!-- terraform-plan -->";
+            const plan = fs.readFileSync("terraform/plan.txt", "utf8");
+            const clipped = plan.length > 60000
+              ? `${plan.slice(0, 60000)}\n\n... output truncated`
+              : plan;
+            const body = `${marker}\n#### Terraform plan\n\n<details><summary>Show plan</summary>\n\n\`\`\`terraform\n${clipped}\n\`\`\`\n</details>`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(
+              github.rest.issues.listComments,
+              { owner, repo, issue_number, per_page: 100 }
+            );
+            const existing = comments.find(
+              (comment) =>
+                comment.user.type === "Bot" && comment.body.includes(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body,
+              });
+            }
+
+  apply:
+    name: Apply reviewed plan
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'apply'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+
+    steps:
+      - name: Require plan run ID
+        run: |
+          test -n "${{ inputs.plan_run_id }}" || {
+            echo "plan_run_id is required for apply"
+            exit 1
+          }
+
+      - name: Resolve reviewed commit
+        id: reviewed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          HEAD_SHA="$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.plan_run_id }}" --jq .head_sha)"
+          echo "head_sha=${HEAD_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Check out reviewed source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.reviewed.outputs.head_sha }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_OIDC_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Initialize
+        working-directory: terraform
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=${{ vars.TF_STATE_KEY }}" \
+            -backend-config="region=${{ vars.AWS_REGION }}" \
+            -backend-config="encrypt=true" \
+            -backend-config="use_lockfile=true"
+
+      - name: Download reviewed plan
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}
+          path: terraform
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.plan_run_id }}
+
+      - name: Apply exact reviewed plan
+        working-directory: terraform
+        run: terraform apply -auto-approve tfplan
+
+  destroy-plan:
+    name: Create destroy plan
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'destroy'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_OIDC_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Initialize
+        working-directory: terraform
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=${{ vars.TF_STATE_KEY }}" \
+            -backend-config="region=${{ vars.AWS_REGION }}" \
+            -backend-config="encrypt=true" \
+            -backend-config="use_lockfile=true"
+
+      - name: Create and display destroy plan
+        working-directory: terraform
+        run: |
+          terraform plan -destroy -out=destroy.tfplan
+          terraform show -no-color destroy.tfplan | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload destroy plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: destroy-tfplan-${{ inputs.environment }}
+          path: terraform/destroy.tfplan
+          if-no-files-found: error
+          retention-days: 5
+
+  destroy-apply:
+    name: Apply reviewed destroy plan
+    needs: destroy-plan
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_OIDC_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Initialize
+        working-directory: terraform
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=${{ vars.TF_STATE_KEY }}" \
+            -backend-config="region=${{ vars.AWS_REGION }}" \
+            -backend-config="encrypt=true" \
+            -backend-config="use_lockfile=true"
+
+      - name: Download reviewed destroy plan
+        uses: actions/download-artifact@v4
+        with:
+          name: destroy-tfplan-${{ inputs.environment }}
+          path: terraform
+
+      - name: Apply exact destroy plan
+        working-directory: terraform
+        run: terraform apply -auto-approve destroy.tfplan

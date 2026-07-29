@@ -1,0 +1,25 @@
+{
+  "metadataAttributes": {
+    "source_url": {
+      "value": {
+        "type": "STRING",
+        "stringValue": "https://learn.microsoft.com/en-us/microsoft-copilot-studio/authoring-create-edit-topics"
+      },
+      "includeForEmbedding": false
+    },
+    "title": {
+      "value": {
+        "type": "STRING",
+        "stringValue": "Topics in Microsoft Copilot Studio"
+      },
+      "includeForEmbedding": true
+    },
+    "product": {
+      "value": {
+        "type": "STRING",
+        "stringValue": "Microsoft Copilot Studio"
+      },
+      "includeForEmbedding": true
+    }
+  }
+}
