@@ -160,9 +160,8 @@ credentials, account secrets, or Terraform state in this folder.
   repository checkout, Python setup, all tests, OIDC credential exchange,
   Terraform initialization and validation, saved-plan creation, and artifact
   upload all passed.
-- The frontend/history update has 19 passing tests, valid JavaScript and
-  Terraform, and a clean local plan of 2 additions, 6 in-place changes, and 0
-  destroys. Desktop rendering was visually inspected; a 390-by-844 emulated
+- The frontend/history update has 22 passing tests and valid JavaScript and
+  Terraform. Desktop rendering was visually inspected; a 390-by-844 emulated
   viewport reports document and component widths constrained to the viewport
   with no document-level overflow.
 - Lambda packaging normalizes source line endings before ZIP creation so Windows
@@ -170,11 +169,19 @@ credentials, account secrets, or Terraform state in this folder.
 - Saved-plan artifacts include both generated Lambda ZIPs because Terraform
   evaluates their file hashes during exact-plan apply. An initial apply exposed
   this contract gap after safely completing some in-place changes; a fresh plan
-  is required from the resulting state before completing the deployment.
+  from that state completed the remaining route, permission, and Lambda update.
 - Successful applies invalidate the frontend CloudFront distribution using its
   Terraform output so browsers do not receive mixed cached asset versions.
 - Terraform normalizes frontend text assets to LF for both S3 content and ETags,
   preventing Windows and Linux from producing different frontend plans.
+- The frontend/history deployment completed through exact saved-plan apply run
+  `30447191275`. Cache invalidation and cross-platform frontend normalization
+  completed through runs `30447905837` and `30537344210`.
+- Live validation passed: a fresh session returned empty history, a Copilot
+  Studio exchange was stored and returned by `GET /history`, CloudFront served
+  the matching new HTML/CSS/JavaScript, the recent-session UI initialized
+  without runtime exceptions, and the final Terraform refresh plan reported no
+  changes.
 - The budget SNS email subscription is confirmed, and all four deployed
   CloudWatch alarms report `OK`.
 - The final Terraform refresh plan reports no changes.
@@ -186,8 +193,9 @@ credentials, account secrets, or Terraform state in this folder.
   `Converse` so the Lambda IAM policy can scope both Bedrock permissions to exact
   resource ARNs and avoid `Resource: "*"`.
 - The locally generated dependency lock contains only a Windows checksum and is
-  intentionally ignored for now. Before pipeline provisioning, generate and
-  commit a lock file containing both `windows_amd64` and `linux_amd64` checksums.
+  intentionally ignored. CI installs the explicitly pinned AWS provider
+  `6.54.0`; generating and committing both `windows_amd64` and `linux_amd64`
+  checksums remains optional supply-chain hardening.
 
 ## Context maintenance
 
