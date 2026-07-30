@@ -15,9 +15,6 @@ Microsoft Copilot Studio documentation.
 - CloudWatch alarms and an AWS Budget with SNS notification
 - GitHub Actions deployment with AWS OIDC and saved Terraform plans
 
-The assignment goal, approved plan, and current implementation context are in
-[`your-brain/`](your-brain/).
-
 ## Prerequisites
 
 - Terraform 1.10 or later
