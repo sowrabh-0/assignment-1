@@ -88,8 +88,8 @@ resource "aws_s3_object" "frontend" {
 
   bucket       = aws_s3_bucket.frontend.id
   key          = each.value
-  source       = "${path.module}/../app/frontend/${each.value}"
-  etag         = filemd5("${path.module}/../app/frontend/${each.value}")
+  content      = replace(file("${path.module}/../app/frontend/${each.value}"), "\r\n", "\n")
+  etag         = md5(replace(file("${path.module}/../app/frontend/${each.value}"), "\r\n", "\n"))
   content_type = lookup(local.frontend_content_types, lower(regex("\\.[^.]+$", each.value)), "application/octet-stream")
 }
 
@@ -97,7 +97,11 @@ resource "aws_s3_object" "frontend_config" {
   bucket       = aws_s3_bucket.frontend.id
   key          = "config.js"
   content_type = "application/javascript; charset=utf-8"
-  content = templatefile("${path.module}/../app/frontend/config.js.tftpl", {
-    api_url = aws_apigatewayv2_stage.default.invoke_url
-  })
+  content = replace(
+    templatefile("${path.module}/../app/frontend/config.js.tftpl", {
+      api_url = aws_apigatewayv2_stage.default.invoke_url
+    }),
+    "\r\n",
+    "\n"
+  )
 }

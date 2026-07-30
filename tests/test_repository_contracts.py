@@ -69,3 +69,13 @@ def test_session_history_is_scoped_and_available_to_frontend():
     assert "/history?sessionId=" in frontend
     assert "sessionListKey" in frontend
     assert "crypto.randomUUID()" in frontend
+
+
+def test_frontend_content_is_normalized_across_platforms():
+    terraform = ROOT.joinpath("terraform", "frontend.tf").read_text(
+        encoding="utf-8"
+    )
+
+    assert 'content      = replace(file(' in terraform
+    assert 'etag         = md5(replace(file(' in terraform
+    assert '"\\r\\n"' in terraform

@@ -173,6 +173,8 @@ credentials, account secrets, or Terraform state in this folder.
   is required from the resulting state before completing the deployment.
 - Successful applies invalidate the frontend CloudFront distribution using its
   Terraform output so browsers do not receive mixed cached asset versions.
+- Terraform normalizes frontend text assets to LF for both S3 content and ETags,
+  preventing Windows and Linux from producing different frontend plans.
 - The budget SNS email subscription is confirmed, and all four deployed
   CloudWatch alarms report `OK`.
 - The final Terraform refresh plan reports no changes.
