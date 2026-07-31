@@ -92,79 +92,105 @@ A short plan is not automatically safe, and a large plan is not automatically
 unsafe. Resource replacement and permission expansion deserve the most
 attention.
 
-## Functional verification
+## How the implemented behavior is verified
 
-### Grounded answer
+### You might be thinking: How are answers kept grounded?
 
-Ask a question clearly covered by one source document. Verify:
+The query Lambda retrieves up to five relevant Knowledge Base chunks and gives
+only those excerpts to Nova Lite. Its prompt requires the model to identify the
+source numbers that directly support the answer. Lambda then maps those numbers
+to official HTTPS Microsoft Learn URLs from retrieval metadata. The model does
+not create the citation URLs.
 
-- the response is relevant;
-- at least one citation is returned;
-- every citation is an official HTTPS Microsoft Learn URL;
-- the cited page supports the answer.
+This behavior is covered by the query-handler tests for grounded generation,
+citation mapping, and source selection.
 
-### Unsupported answer
+### You might be thinking: What happens when the documentation has no answer?
 
-Ask a question outside the curated documentation. Verify:
+If retrieval returns no chunks, Lambda responds that the available Copilot
+Studio documentation does not provide enough information and returns no
+citations. When chunks exist but do not support an answer, the prompt allows the
+model to return `SOURCES: NONE`, preventing unrelated retrieved pages from being
+presented as evidence.
 
-- the response states that documentation is insufficient;
-- no unrelated citation is returned;
-- the model does not invent a procedure.
+The test suite covers both the no-result fallback and unsupported citation
+behavior.
 
-### Session history
+### You might be thinking: How does conversation history work?
 
-Use one session ID for two questions. Verify:
+Every successful exchange is stored as one DynamoDB item. The session ID is the
+partition key, and a timestamp plus UUID is the sort key. History requests query
+only the supplied session partition, return at most 50 exchanges in
+chronological order, and exclude records whose TTL is already expired. A new
+browser session ID therefore begins with empty history.
 
-- two DynamoDB items exist in the partition;
-- the API returns exchanges chronologically;
-- each item has a numeric future `expires_at`;
-- a fresh session returns empty history.
+### You might be thinking: How do document updates reach the chatbot?
 
-### Ingestion
+Terraform uploads curated source files to the private knowledge bucket. Object
+create and remove events under `documents/` invoke the ingestion Lambda, which
+starts a Bedrock Knowledge Base ingestion job. Bedrock then reads the current
+documents, creates embeddings, and updates the S3 Vectors index.
 
-Change a curated source through a reviewed Terraform plan. Verify:
+### You might be thinking: How is the frontend kept private and current?
 
-- the S3 object changes;
-- the ingestion Lambda runs;
-- Bedrock starts and completes an ingestion job;
-- document failure count is zero;
-- retrieval can find the new content.
+CloudFront serves the frontend over HTTPS and uses Origin Access Control to read
+the private S3 bucket. Anonymous direct S3 access is blocked. Terraform renders
+the API URL into the frontend configuration, and the apply workflow invalidates
+the CloudFront cache after a successful deployment so matching asset versions
+are served together.
 
-### Frontend
+### You might be thinking: What monitoring and cost controls exist?
 
-Verify:
+CloudWatch alarms monitor both Lambda error rates, API Gateway 5xx responses,
+and DynamoDB throttling. A monthly AWS Budget publishes an actual-spend
+notification through SNS to the confirmed email subscription. The budget is an
+alert and does not automatically stop AWS resources.
 
-- CloudFront returns HTTP 200;
-- direct anonymous S3 access is rejected;
-- browser API requests use the generated configuration;
-- recent sessions are browser-local;
-- the page has no document-level scrolling on desktop and mobile viewports.
+## You might be thinking about security
 
-### Monitoring and cost
+### Can an unauthenticated caller use the API?
 
-Verify:
+Yes. This is an accepted limitation of the base implementation. CORS limits
+normal browser access to the deployed frontend origin, but it does not
+authenticate direct HTTP clients.
 
-- both Lambda error-rate alarms exist;
-- API 5xx and DynamoDB throttle alarms exist;
-- alarms are dimensioned to the deployed resources;
-- the monthly budget points to the SNS topic;
-- the email subscription is confirmed.
+### Is a session ID authentication?
 
-## Security questions reviewers should ask
+No. It is a client-generated key used to group conversation records. It does not
+prove user identity or ownership.
 
-1. Can an unauthenticated caller use the API? **Yes; this is an accepted
-   limitation of the base implementation.**
-2. Is a session ID authentication? **No.**
-3. Are AWS keys stored in GitHub? **No; GitHub uses OIDC.**
-4. Can the browser read S3 directly? **No; CloudFront OAC reads the private
-   frontend bucket.**
-5. Do Lambda roles contain wildcard actions? **They should not; tests enforce
-   this contract.**
-6. Is the deployment role least privilege? **Not fully; PowerUserAccess was
-   explicitly accepted for the learning deployment.**
-7. Does a budget stop spending? **No; it sends a delayed alert.**
-8. Is ingestion guaranteed exactly once? **No; S3 event delivery is
-   at-least-once and the base path has no queue.**
+### Are AWS access keys stored in GitHub?
+
+No. GitHub Actions uses OIDC to exchange a signed workflow identity token for
+short-lived AWS credentials.
+
+### Can the browser read either S3 bucket directly?
+
+No. The frontend bucket is read through CloudFront OAC, and the knowledge bucket
+is read by the Bedrock service role. Both buckets block public access.
+
+### Do the Lambda roles contain wildcard actions?
+
+No. Their policies list the individual Bedrock, DynamoDB, and CloudWatch Logs
+actions required by each function. Repository-contract tests enforce this
+rule.
+
+### Is the GitHub deployment role fully least privilege?
+
+Not yet. The workload roles are tightly scoped, but the deployment role has the
+explicitly approved `PowerUserAccess` policy plus restricted management of
+project-prefixed IAM roles. It should be reduced before production use.
+
+### Does the AWS Budget prevent overspending?
+
+No. AWS billing data and budget notifications are delayed. The budget provides
+awareness but is not a hard spending limit.
+
+### Is ingestion guaranteed exactly once?
+
+No. S3 event delivery is at least once, and the minimal ingestion path has no
+queue or dead-letter queue. The Lambda raises Bedrock errors so asynchronous
+retries can occur.
 
 ## Pull-request acceptance checklist
 
@@ -178,4 +204,3 @@ Verify:
 - [ ] New cost-bearing resources are justified.
 - [ ] Application changes include appropriate tests.
 - [ ] The selected apply run will use the reviewed plan artifact and commit.
-
